@@ -3,7 +3,7 @@
 //
 // NOT `agents.preflight`. That agent is on EXTERNAL_EXCLUDED_AGENT_METHODS and
 // is never exposed on any external surface; this is a side-effect-free read on
-// the public read-only table. See the C10 design, §2.
+// the public read-only table. See docs/architecture/deploy-readiness.md.
 //
 // The optional advisory `risk` block (C11.1) is transcribed from
 // packages/gateway/src/preflight/deploy-risk.ts, same repo.
@@ -471,7 +471,7 @@ export function sendableId(v: unknown): v is string {
  * already applies to stored bindings.
  *
  * Asserts the two invariants rather than trusting either field alone
- * (`docs/architecture.md`, "`services/resolve` seeds the bind form from the
+ * (`docs/architecture/deploy-readiness.md`, "`services/resolve` seeds the bind form from the
  * worker, never the panel", read off upstream's `resolveServicesByRepoUrn`,
  * which returns `serviceId: claimants[0] ?? null` beside
  * `candidateServiceIds: claimants`):

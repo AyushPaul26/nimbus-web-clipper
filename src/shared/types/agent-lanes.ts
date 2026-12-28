@@ -24,7 +24,7 @@ import type { SurfaceKind } from "./recognition.ts";
  * shape a browser can send, each returns an empty array on every gateway, forever.
  * Offering them would put a header promising an answer over a permanent blank, which
  * is the same reason a Confluence page gets no item lanes. This is a bound, not a
- * deferral: see the C7 design spec §4.7.
+ * deferral: see "The file surface" in docs/architecture/lanes-by-page.md.
  *
  * `glossary` is declared FIRST because order here is render order and it is the
  * only lane the user summons by name: it exists in a panel because they just
@@ -242,7 +242,7 @@ export function scopeForLane(lane: AgentLane, kind: SurfaceKind): LaneScope | nu
  * and whether a model wrote it.
  *
  * `itemUrls` is ALSO a sibling of `findings`, for the same shape of reason —
- * see `ItemUrlMap`'s own comment (findings.ts) and `docs/architecture.md`,
+ * see `ItemUrlMap`'s own comment (findings.ts) and `docs/architecture/lane-answers.md`,
  * "What can be linked, and what cannot". The phase's design spec was pruned
  * once C9 shipped and lives on in git history.
  * Unlike `gaps`/`synthesis` it is not universal: it is populated only for
