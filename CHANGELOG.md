@@ -20,6 +20,9 @@ Releases are tag-driven (`vX.Y.Z`); see [README](./README.md#releasing) and `pub
 
 ### Fixed
 
+- **Offline clipping warns when older queued clips were removed to make room.** The popup can
+  name the dropped clip; in-page notifications keep other pages' titles private.
+
 - **A service id your gateway does not know is called unknown again**, in the bind form, under Deploy
   readiness and on the delivery-metrics page. With gateway 11.23.2 or later it showed as a server
   error.

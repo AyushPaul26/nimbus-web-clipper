@@ -109,9 +109,28 @@ export async function handleClip(
   }
   // Transient failures are queued and retried; 400/413 are terminal and are not.
   if (r.reason === "unreachable" || r.reason === "server_error" || r.reason === "rate_limited") {
-    await deps.updateQueue((q) => enqueue(q, { payload, queuedAt: deps.nowMs(), attempts: 0 }));
+    let before: QueuedClip[] = [];
+    const saved = await deps.updateQueue((q) => {
+      // Take the snapshot INSIDE the serialized update, not before it.
+      before = q;
+      return enqueue(q, { payload, queuedAt: deps.nowMs(), attempts: 0 });
+    });
+    const retained = new Set(saved.map((entry) => entry.payload.url));
+    const dropped = before.filter(
+      (entry) => entry.payload.url !== payload.url && !retained.has(entry.payload.url),
+    );
+    // Another page's title must not be rendered in a content script's DOM.
+    const droppedTitle =
+      rememberTags && dropped.length === 1 ? dropped[0]?.payload.title : undefined;
     await maybeRecordTags(deps, req.tags, rememberTags);
-    return { kind: "clip", ok: false, reason: r.reason, queued: true };
+    return {
+      kind: "clip",
+      ok: false,
+      reason: r.reason,
+      queued: true,
+      ...(dropped.length > 0 ? { droppedCount: dropped.length } : {}),
+      ...(droppedTitle !== undefined ? { droppedTitle } : {}),
+    };
   }
   return { kind: "clip", ok: false, reason: r.reason };
 }

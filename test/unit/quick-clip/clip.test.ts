@@ -18,6 +18,21 @@ describe("isRestrictedUrl", () => {
 });
 
 describe("toToastState", () => {
+  test("an offline eviction is visible without exposing a title in a web page", () => {
+    const res = {
+      kind: "clip",
+      ok: false,
+      reason: "unreachable",
+      queued: true,
+      droppedCount: 1,
+      droppedTitle: "private old page",
+    } as const;
+    const state = toToastState(res);
+    expect(state.variant).toBe("offline");
+    expect(state.text).toContain("oldest saved clip was removed");
+    expect(state.text).not.toContain("private old page");
+  });
+
   test("maps clip responses to toast states", () => {
     expect(
       toToastState({ kind: "clip", ok: true, status: "created", bookmarked: false }).text,

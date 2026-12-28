@@ -314,6 +314,28 @@ describe("panel-in-page capture state machine", () => {
     expect(headerText()).toContain("Saved offline — will sync when Nimbus is back.");
   });
 
+  it("a queued eviction warns in the panel without displaying another page's title", async () => {
+    const sent: string[] = [];
+    const panel = await mountPanelWithScript(sent, {
+      resolve: [UNFETCHABLE_MISS],
+      capture: [{ kind: "capture", ok: true, capture: CAPTURE, preview: null }],
+      clip: [
+        {
+          kind: "clip",
+          ok: false,
+          reason: "unreachable",
+          queued: true,
+          droppedCount: 1,
+          droppedTitle: "Older private page",
+        },
+      ],
+    });
+    clickCapture(panel);
+    await flush();
+    expect(headerText()).toContain("oldest saved clip was removed");
+    expect(headerText()).not.toContain("Older private page");
+  });
+
   it("a rate-limited clip says busy, distinctly from the generic queued wording", async () => {
     const sent: string[] = [];
     const panel = await mountPanelWithScript(sent, {

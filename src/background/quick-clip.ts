@@ -1,4 +1,4 @@
-import { CLIP_ERROR_TEXT, QUEUED_TEXT, RATE_LIMITED_TEXT } from "../shared/clip-messages.ts";
+import { CLIP_ERROR_TEXT, queuedClipText } from "../shared/clip-messages.ts";
 import { FALLBACK_SAVED, FALLBACK_UPDATED } from "../shared/fallback-wording.ts";
 import type { ClipPdfResponse, ClipRequest, ClipResponse } from "../shared/messages.ts";
 import {
@@ -58,11 +58,8 @@ export function toToastState(
     return { variant: "success", text: successToastText(res, shape, transcript, fallback) };
   }
   // Queued like the offline case, but the gateway is up — say so.
-  if (res.reason === "rate_limited") {
-    return { variant: "offline", text: RATE_LIMITED_TEXT };
-  }
-  if (res.queued === true) {
-    return { variant: "offline", text: QUEUED_TEXT };
+  if (res.reason === "rate_limited" || res.queued === true) {
+    return { variant: "offline", text: queuedClipText(res.reason, res.droppedCount) };
   }
   return { variant: "error", text: CLIP_ERROR_TEXT[res.reason] ?? "Couldn't save this page." };
 }

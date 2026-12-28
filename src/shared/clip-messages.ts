@@ -22,3 +22,20 @@ export const CLIP_ERROR_TEXT: Record<string, string> = {
   // (un-queued) server_error when the clip call itself rejects.
   server_error: "Nimbus had an error saving this.",
 };
+
+/** Only the extension's own popup can show a previous page title. */
+export function queuedClipText(
+  reason: string,
+  droppedCount?: number,
+  droppedTitle?: string,
+): string {
+  const base = reason === "rate_limited" ? RATE_LIMITED_TEXT : QUEUED_TEXT;
+  if (droppedCount === undefined || !Number.isSafeInteger(droppedCount) || droppedCount < 1) {
+    return base;
+  }
+  const detail =
+    droppedCount === 1
+      ? "the oldest saved clip was removed."
+      : `the oldest ${droppedCount} saved clips were removed.`;
+  return `${base} Queue limit reached: ${detail}${droppedTitle ? ` “${droppedTitle}”` : ""}`;
+}

@@ -191,6 +191,19 @@ describe("pdfSuccessLine", () => {
 });
 
 describe("bookmarkOutcomeLine / pdfFailureLine", () => {
+  it("a queued bookmark reports eviction but does not expose an older clip title by default", () => {
+    const bookmark = {
+      kind: "clip",
+      ok: false,
+      reason: "unreachable",
+      queued: true,
+      droppedCount: 1,
+      droppedTitle: "Older private page",
+    } as const;
+    expect(bookmarkOutcomeLine(bookmark)).toContain("oldest saved clip was removed");
+    expect(bookmarkOutcomeLine(bookmark)).not.toContain("Older private page");
+  });
+
   const created: ClipResponse = { kind: "clip", ok: true, status: "created", bookmarked: true };
   const updated: ClipResponse = { kind: "clip", ok: true, status: "updated", bookmarked: true };
   const busy: ClipResponse = { kind: "clip", ok: false, reason: "rate_limited", queued: true };

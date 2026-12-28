@@ -158,6 +158,79 @@ function queued(url: string): QueuedClip {
 }
 
 describe("handleClip — offline queue", () => {
+  test.each([49, 50])("reports only a real eviction when %i clips are queued", async (size) => {
+    let queue = Array.from({ length: size }, (_, i) => queued(`https://ex.com/${i}`));
+    const res = await handleClip(
+      {
+        getConnection: async () => conn,
+        postClip: async () => ({ ok: false, reason: "unreachable" }),
+        updateQueue: async (m) => {
+          queue = m(queue);
+          return queue;
+        },
+        nowMs: () => 42,
+        recordTags: async () => undefined,
+      },
+      { kind: "clip", capture },
+      true,
+    );
+    expect(queue).toHaveLength(50);
+    expect(res).toEqual({
+      kind: "clip",
+      ok: false,
+      reason: "unreachable",
+      queued: true,
+      ...(size === 50 ? { droppedCount: 1, droppedTitle: "https://ex.com/0" } : {}),
+    });
+  });
+
+  test("a duplicate replaces its queued version without reporting an eviction", async () => {
+    let queue = [queued(capture.url), ...Array.from({ length: 49 }, (_, i) => queued(`u${i}`))];
+    const res = await handleClip(
+      {
+        getConnection: async () => conn,
+        postClip: async () => ({ ok: false, reason: "unreachable" }),
+        updateQueue: async (m) => {
+          queue = m(queue);
+          return queue;
+        },
+        nowMs: () => 42,
+        recordTags: async () => undefined,
+      },
+      { kind: "clip", capture },
+      true,
+    );
+    expect(queue).toHaveLength(50);
+    expect(queue.at(-1)?.payload.url).toBe(capture.url);
+    expect(res).toEqual({ kind: "clip", ok: false, reason: "unreachable", queued: true });
+  });
+
+  test("a rate-limited content-script save reports eviction without another page's title", async () => {
+    let queue = Array.from({ length: 50 }, (_, i) => queued(`https://ex.com/${i}`));
+    const res = await handleClip(
+      {
+        getConnection: async () => conn,
+        postClip: async () => ({ ok: false, reason: "rate_limited", retryAfterMs: 45_000 }),
+        updateQueue: async (m) => {
+          queue = m(queue);
+          return queue;
+        },
+        nowMs: () => 42,
+        recordTags: async () => undefined,
+      },
+      { kind: "clip", capture },
+      false,
+    );
+    expect(queue[0]?.payload.url).toBe("https://ex.com/1");
+    expect(res).toEqual({
+      kind: "clip",
+      ok: false,
+      reason: "rate_limited",
+      queued: true,
+      droppedCount: 1,
+    });
+  });
+
   test("enqueues on a transient failure and reports queued:true", async () => {
     let enqueued: QueuedClip[] = [];
     const res = await handleClip(

@@ -227,6 +227,18 @@ describe("isClipRequest", () => {
 });
 
 describe("isClipResponse", () => {
+  test("validates optional eviction metadata", () => {
+    const queued = { kind: "clip", ok: false, reason: "unreachable", queued: true };
+    expect(isClipResponse({ ...queued, droppedCount: 1, droppedTitle: "Old page" })).toBe(true);
+    expect(isClipResponse({ ...queued, droppedCount: 2 })).toBe(true);
+    for (const value of [0, -1, 1.5, "1", null]) {
+      expect(isClipResponse({ ...queued, droppedCount: value })).toBe(false);
+    }
+    expect(isClipResponse({ ...queued, droppedCount: 1, droppedTitle: 5 })).toBe(false);
+    expect(isClipResponse({ ...queued, droppedTitle: "Old page" })).toBe(false);
+    expect(isClipResponse({ ...queued, queued: false, droppedCount: 1 })).toBe(false);
+  });
+
   test("accepts ok and failure shapes", () => {
     expect(isClipResponse({ kind: "clip", ok: true, status: "created", bookmarked: false })).toBe(
       true,

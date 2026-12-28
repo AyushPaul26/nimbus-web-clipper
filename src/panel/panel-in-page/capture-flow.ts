@@ -2,6 +2,7 @@
 // send the clip.
 
 import { sendMessage } from "../../browser/runtime.ts";
+import { queuedClipText } from "../../shared/clip-messages.ts";
 import { fallbackSavedInPanel } from "../../shared/fallback-wording.ts";
 import { type ClipResponse, isCaptureResponse } from "../../shared/messages.ts";
 import { PDF_LOCAL_TEXT } from "../../shared/pdf.ts";
@@ -48,19 +49,6 @@ function savedInPanel(capture: CaptureResult): string {
     return fallbackSavedInPanel(capture.fallback, capture.title);
   }
   return `Saved a copy of “${capture.title}” to Nimbus.`;
-}
-
-/**
- * The line a QUEUED clip gets — busy versus offline.
- *
- * Split out of the caller's condition rather than nested inside it: a queued
- * outcome is not a failure (the clip was not dropped), so the two readings of
- * "queued" deserve to be named where they are decided.
- */
-function queuedClipMessage(reason: string): string {
-  return reason === "rate_limited"
-    ? "Nimbus is busy — queued, will retry shortly."
-    : "Saved offline — will sync when Nimbus is back.";
 }
 
 export function createCaptureFlow(deps: {
@@ -204,7 +192,9 @@ export function createCaptureFlow(deps: {
       // `captureRefusal` instead, so the header — and its capture offer —
       // stays reachable for a retry rather than stranding the panel.
       const queued = res.reason === "rate_limited" || res.queued === true;
-      const message = queued ? queuedClipMessage(res.reason) : "Couldn't save this copy to Nimbus.";
+      const message = queued
+        ? queuedClipText(res.reason, res.droppedCount)
+        : "Couldn't save this copy to Nimbus.";
       if (queued) {
         slot.line(surface, message);
         slot.release();

@@ -240,6 +240,27 @@ describe("clip error mapping", () => {
     );
   });
 
+  test("a queued eviction names the oldest saved clip in the popup", async () => {
+    harness.executeScript
+      .mockResolvedValueOnce([{ result: "text/html" }])
+      .mockResolvedValueOnce([{ result: undefined }])
+      .mockResolvedValueOnce([{ result: ARTICLE_CAPTURE }]);
+    harness.sendMessage
+      .mockResolvedValueOnce({
+        kind: "clip",
+        ok: false,
+        reason: "unreachable",
+        queued: true,
+        droppedCount: 1,
+        droppedTitle: "Older page",
+      })
+      .mockResolvedValueOnce({ kind: "queue", items: [] });
+    click("clip-page");
+    await confirmPreview();
+    await vi.waitFor(() => expect(statusText()).toContain("oldest saved clip was removed"));
+    expect(statusText()).toContain("Older page");
+  });
+
   test("queued:true reports Saved offline — will sync when Nimbus is back.", async () => {
     harness.executeScript
       .mockResolvedValueOnce([{ result: "text/html" }])

@@ -50,6 +50,10 @@ export type ClipResponse =
       readonly ok: false;
       readonly reason: ClipError;
       readonly queued?: boolean;
+      /** Number of older entries lost while accepting this clip. */
+      readonly droppedCount?: number;
+      /** Only returned to trusted extension pages, never content scripts. */
+      readonly droppedTitle?: string;
     };
 
 export type ClipPdfResponse =
@@ -81,7 +85,14 @@ export function isClipResponse(v: unknown): v is ClipResponse {
   return (
     v["ok"] === false &&
     typeof v["reason"] === "string" &&
-    (v["queued"] === undefined || typeof v["queued"] === "boolean")
+    (v["queued"] === undefined || typeof v["queued"] === "boolean") &&
+    (v["droppedCount"] === undefined ||
+      (v["queued"] === true &&
+        typeof v["droppedCount"] === "number" &&
+        Number.isSafeInteger(v["droppedCount"]) &&
+        v["droppedCount"] > 0)) &&
+    (v["droppedTitle"] === undefined ||
+      (v["droppedCount"] === 1 && typeof v["droppedTitle"] === "string"))
   );
 }
 

@@ -1,6 +1,7 @@
 // test/unit/clip-queue-store.test.ts
 import { afterEach, describe, expect, test } from "vitest";
 import { getQueue, updateQueue } from "../../src/background/clip-queue-store.ts";
+import { handleClip } from "../../src/background/handlers.ts";
 import { enqueue, type QueuedClip } from "../../src/shared/queue.ts";
 import { installChromeStub } from "./chrome-stub.ts";
 
@@ -32,6 +33,65 @@ describe("getQueue", () => {
 });
 
 describe("updateQueue", () => {
+  test("concurrent queued saves report their own actual evictions", async () => {
+    installChromeStub({
+      storage: { clipQueue: Array.from({ length: 50 }, (_, i) => entry(`u${i}`)) },
+    });
+    const save = (url: string) =>
+      handleClip(
+        {
+          getConnection: async () => ({
+            origin: "http://127.0.0.1:8765",
+            token: "test",
+            label: "test",
+            pairedAt: 1,
+          }),
+          postClip: async () => ({ ok: false, reason: "unreachable" }),
+          updateQueue,
+          nowMs: () => 1,
+          recordTags: async () => undefined,
+        },
+        {
+          kind: "clip",
+          capture: { url, title: url, body: "b", mode: "article", readableFound: true },
+        },
+        true,
+      );
+    const [first, second] = await Promise.all([save("new-a"), save("new-b")]);
+    expect(first).toMatchObject({ droppedCount: 1, droppedTitle: "u0" });
+    expect(second).toMatchObject({ droppedCount: 1, droppedTitle: "u1" });
+    expect((await getQueue()).map((e) => e.payload.url)).toEqual([
+      ...Array.from({ length: 48 }, (_, i) => `u${i + 2}`),
+      "new-a",
+      "new-b",
+    ]);
+  });
+
+  test("quota retries also report the entries actually removed", async () => {
+    installChromeStub({ failFirstSet: true, storage: { clipQueue: [entry("a"), entry("b")] } });
+    const res = await handleClip(
+      {
+        getConnection: async () => ({
+          origin: "http://127.0.0.1:8765",
+          token: "test",
+          label: "test",
+          pairedAt: 1,
+        }),
+        postClip: async () => ({ ok: false, reason: "unreachable" }),
+        updateQueue,
+        nowMs: () => 1,
+        recordTags: async () => undefined,
+      },
+      {
+        kind: "clip",
+        capture: { url: "c", title: "c", body: "b", mode: "article", readableFound: true },
+      },
+      true,
+    );
+    expect(res).toMatchObject({ droppedCount: 1, droppedTitle: "a" });
+    expect((await getQueue()).map((e) => e.payload.url)).toEqual(["b", "c"]);
+  });
+
   test("applies the mutator and persists", async () => {
     installChromeStub({ storage: { clipQueue: [] } });
     const out = await updateQueue((q) => enqueue(q, entry("a")));

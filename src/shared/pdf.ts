@@ -1,8 +1,7 @@
 import {
   CLIP_ERROR_TEXT,
   NOT_PAIRED_TEXT,
-  QUEUED_TEXT,
-  RATE_LIMITED_TEXT,
+  queuedClipText,
   UNAUTHORIZED_TEXT,
   UNREACHABLE_TEXT,
 } from "./clip-messages.ts";
@@ -226,11 +225,8 @@ export function bookmarkOutcomeLine(res: ClipResponse): string {
   if (res.ok) {
     return res.status === "updated" ? "Updated the bookmark." : "Saved as a bookmark.";
   }
-  if (res.reason === "rate_limited") {
-    return RATE_LIMITED_TEXT;
-  }
-  if (res.queued === true) {
-    return QUEUED_TEXT;
+  if (res.reason === "rate_limited" || res.queued === true) {
+    return queuedClipText(res.reason, res.droppedCount);
   }
   return CLIP_ERROR_TEXT[res.reason] ?? "Couldn't save this page.";
 }
